@@ -14,6 +14,17 @@ jobs:
       - run: nuget install Microsoft.Web.WebView2 -Version 1.0.1901.177 -OutputDirectory ${{ github.workspace }}/packages
       - run: cmake -B build -A x64 -DJUCE_WEBVIEW2_PACKAGE_LOCATION=${{ github.workspace }}/packages
       - run: cmake --build build --config Release --parallel
+      - name: Get test host
+        shell: bash
+        run: |
+          curl -sSLO https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip
+          unzip -q pluginval_Windows.zip
+      - name: Test sound engine
+        shell: bash
+        run: ./pluginval.exe --strictness-level 5 --skip-gui-tests --validate "build/Synth_artefacts/Release/VST3/Sutkiewicz Synth.vst3"
+      - name: Test window
+        shell: bash
+        run: ./pluginval.exe --strictness-level 5 --validate "build/Synth_artefacts/Release/VST3/Sutkiewicz Synth.vst3"
       - uses: actions/upload-artifact@v4
         with:
           name: SutkiewiczSynth-Windows
