@@ -1,0 +1,14 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - run: nuget install Microsoft.Web.WebView2 -Version 1.0.1901.177 -OutputDirectory ${{ github.workspace }}/packages
+      - run: cmake -B build -A x64 -DJUCE_WEBVIEW2_PACKAGE_LOCATION=${{ github.workspace }}/packages
+      - run: cmake --build build --config Release --parallel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SutkiewiczSynth-Windows
+          path: build/Synth_artefacts/Release/VST3/

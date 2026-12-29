@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.22)
+project(SutkiewiczSynth VERSION 1.0.0)
+set(CMAKE_CXX_STANDARD 17)
+include(FetchContent)
+FetchContent_Declare(JUCE GIT_REPOSITORY https://github.com/juce-framework/JUCE.git GIT_TAG 8.0.4 GIT_SHALLOW TRUE)
+FetchContent_MakeAvailable(JUCE)
+juce_add_plugin(Synth PRODUCT_NAME "Sutkiewicz Synth" COMPANY_NAME Sutkiewicz PLUGIN_MANUFACTURER_CODE Sutk PLUGIN_CODE Sksy
+  FORMATS VST3 IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE NEEDS_WEBVIEW2 TRUE EDITOR_WANTS_KEYBOARD_FOCUS TRUE)
+juce_add_binary_data(Assets SOURCES assets/index.html)
+target_sources(Synth PRIVATE source/Plugin.cpp)
+target_include_directories(Synth PRIVATE source)
+target_compile_definitions(Synth PUBLIC JUCE_WEB_BROWSER=1 JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+target_link_libraries(Synth PRIVATE Assets juce::juce_audio_utils juce::juce_gui_extra)
