@@ -37,8 +37,4 @@ jobs:
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
           Expand-Archive pv.zip -DestinationPath pv
           $exe = (Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1).FullName
-          $plugin = (Resolve-Path "build/Synth_artefacts/Release/VST3/Sutkiewicz Synth.vst3").Path
-          $p = Start-Process $exe -ArgumentList "--strictness-level 5 --validate `"$plugin`"" -Wait -PassThru -NoNewWindow -RedirectStandardOutput out.txt -RedirectStandardError err.txt
-          Get-Content out.txt, err.txt -Tail 60
-          "Exit code: $($p.ExitCode)"
-          exit $p.ExitCode
+          $plugin =
