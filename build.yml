@@ -5,10 +5,40 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
-      - run: nuget install Microsoft.Web.WebView2 -Version 1.0.1901.177 -OutputDirectory ${{ github.workspace }}/packages
-      - run: cmake -B build -A x64 -DJUCE_WEBVIEW2_PACKAGE_LOCATION=${{ github.workspace }}/packages
-      - run: cmake --build build --config Release --parallel
-      - uses: actions/upload-artifact@v4
+      - name: Sort files into folders
+        shell: bash
+        run: |
+          mkdir -p source assets
+          for f in Plugin.cpp synth.cpp presets.h DistrhoPlugin.hpp; do [ -f "$f" ] && mv "$f" source/; done
+          [ -f index.html ] && mv index.html assets/
+          ls source assets
+      - name: Get WebView2
+        run: nuget install Microsoft.Web.WebView2 -Version 1.0.1901.177 -OutputDirectory ${{ github.workspace }}/packages
+      - name: Configure
+        run: cmake -B build -A x64 -DJUCE_WEBVIEW2_PACKAGE_LOCATION=${{ github.workspace }}/packages
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Save plugin
+        uses: actions/upload-artifact@v4
         with:
           name: SutkiewiczSynth-Windows
           path: build/Synth_artefacts/Release/VST3/
+      - name: Test that Windows can load it
+        shell: pwsh
+        run: |
+          $dll = (Resolve-Path "build/Synth_artefacts/Release/VST3/Sutkiewicz Synth.vst3/Contents/x86_64-win/Sutkiewicz Synth.vst3").Path
+          Add-Type -Name K -Namespace W -MemberDefinition '[DllImport("kernel32", SetLastError=true, CharSet=CharSet.Unicode)] public static extern IntPtr LoadLibrary(string p);'
+          $h = [W.K]::LoadLibrary($dll)
+          if ($h -eq [IntPtr]::Zero) { throw "Load failed, Windows error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())" }
+          "Loaded OK"
+      - name: Test in a plugin host
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pv.zip
+          Expand-Archive pv.zip -DestinationPath pv
+          $exe = (Get-ChildItem pv -Recurse -Filter pluginval.exe | Select-Object -First 1).FullName
+          $plugin = (Resolve-Path "build/Synth_artefacts/Release/VST3/Sutkiewicz Synth.vst3").Path
+          $p = Start-Process $exe -ArgumentList "--strictness-level 5 --validate `"$plugin`"" -Wait -PassThru -NoNewWindow -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          Get-Content out.txt, err.txt -Tail 60
+          "Exit code: $($p.ExitCode)"
+          exit $p.ExitCode
